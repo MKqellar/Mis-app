@@ -861,9 +861,10 @@ const DN = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 const DA = ['D','L','M','X','J','V','S'];
 
 // Calendar: Aug 2026 – Dec 2026 (5 months)
-const CAL_START  = '2026-08-01';
+const CAL_START  = '2026-12-01';
 const CAL_END    = '2027-12-31';
-const CAL_MONTHS_CFG = (()=>{ const a=[]; for(let i=0;i<17;i++){ const t=7+i; a.push({yr:2026+Math.floor(t/12),mo:t%12}); } return a; })();
+// Dic 2026 (arranque, para registrar estos días) + Ene–Dic 2027 (Mes 1 a 12)
+const CAL_MONTHS_CFG = (()=>{ const a=[{yr:2026,mo:11}]; for(let i=0;i<12;i++) a.push({yr:2027,mo:i}); return a; })();
 
 // Exercise keys
 const DAY_KEYS = {
@@ -1238,15 +1239,21 @@ function showSummary(day){
 function closeSummary(){ document.getElementById('sum-overlay').classList.remove('open'); }
 
 // ─── CALENDAR ────────────────────────────────────────────────────────────────
+let calIdx=(()=>{ const n=new Date(); const i=CAL_MONTHS_CFG.findIndex(c=>c.yr===n.getFullYear()&&c.mo===n.getMonth()); return i>=0?i:0; })();
 function renderCalendar(){
   const container=document.getElementById('months-container');
   container.innerHTML='';
   const today=todayStr();
-  CAL_MONTHS_CFG.forEach((cfg,mi)=>{
-    const {yr,mo}=cfg;
+  [CAL_MONTHS_CFG[calIdx]].forEach(cfg=>{
+    const mi=calIdx; const {yr,mo}=cfg;
     const block=document.createElement('div'); block.className='month-block';
     const title=document.createElement('div'); title.className='month-title';
-    title.textContent=MN[mo]+' '+yr+' — Mes '+(mi+1);
+    title.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;';
+    const lbl=document.createElement('span'); lbl.textContent=MN[mo]+' '+yr+(yr===2026?' — Arranque':' — Mes '+mi);
+    const mk=(t,d,dis)=>{ const b=document.createElement('button'); b.textContent=t; b.disabled=dis;
+      b.style.cssText='background:transparent;border:1px solid var(--border2);color:var(--text);border-radius:8px;width:34px;height:30px;font-size:16px;cursor:pointer;'+(dis?'opacity:.3;':'');
+      b.onclick=()=>{ calIdx+=d; renderCalendar(); }; return b; };
+    title.appendChild(mk('‹',-1,calIdx===0)); title.appendChild(lbl); title.appendChild(mk('›',1,calIdx===CAL_MONTHS_CFG.length-1));
     block.appendChild(title);
     const grid=document.createElement('div'); grid.className='cal-grid';
     DA.forEach(d=>{ const h=document.createElement('div');h.className='cal-hdr';h.textContent=d;grid.appendChild(h); });
@@ -1307,7 +1314,7 @@ function updateStats(){
   document.getElementById('s-streak').textContent=streak;
   document.getElementById('s-cycle').textContent=CYCLE_LBL[nextCycleDay()];
   renderProgress();
-  document.getElementById('p-start').textContent='Ago 2026';
+  document.getElementById('p-start').textContent='Ene 2027';
 }
 
 // ─── BODY WEIGHT ─────────────────────────────────────────────────────────────
